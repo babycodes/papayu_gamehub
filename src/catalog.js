@@ -1,5 +1,17 @@
 export const GAMES = [
   {
+    id: "one-line",
+    title: "Satu Garis",
+    description:
+      "Hubungkan semua titik! 10.000 level acak yang selalu bisa diselesaikan, bos tiap 10 level, dan progres tersimpan.",
+    icon: "✦",
+    category: "Strategi",
+    modes: ["Solo"],
+    duration: "Tanpa batas waktu",
+    tag: "ONE LINE ADVENTURE",
+    action: "Main Satu Garis",
+  },
+  {
     id: "bom-bom",
     title: "Bom Bom",
     description:

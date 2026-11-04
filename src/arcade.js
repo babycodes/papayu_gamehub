@@ -1,3 +1,4 @@
+import { LineUI } from "./line-ui.js";
 import { BomBom } from "./bomb-engine.js";
 import {
   renderBomb,
@@ -14,6 +15,7 @@ import { ReactionRace } from "./reaction-engine.js";
 import { SlidingPuzzle, PUZZLE_ART } from "./puzzle-engine.js";
 import { CatchStars } from "./stars-engine.js";
 export const ARCADE_IDS = new Set([
+  "one-line",
   "bom-bom",
   "memory-match",
   "connect-four",
@@ -42,6 +44,7 @@ export class ArcadeGames {
       last: 0,
     });
     this.root = $("arcadeView");
+    this.line = new LineUI(this);
     bindBombInteraction(this);
     this.pointers = new Map();
     this.keys = new Set();
@@ -112,6 +115,7 @@ export class ArcadeGames {
     this.chooseMode();
   }
   close() {
+    this.line?.save();
     cancelAnimationFrame(this.frame);
     this.frame = null;
     this.mode = "ready";
@@ -124,6 +128,7 @@ export class ArcadeGames {
     this.pointers.clear();
     this.keys.clear();
     this.renderShell();
+    if (this.id === "one-line") return this.line.setup();
     this.renderSetup();
   }
   title() {
@@ -298,6 +303,7 @@ export class ArcadeGames {
   }
   loop() {
     cancelAnimationFrame(this.frame);
+    if (this.id === "one-line") return;
     if (this.id === "sliding-puzzle") return;
     this.last = performance.now();
     const tick = (now) => {
@@ -440,6 +446,7 @@ export class ArcadeGames {
     if (!this.engine || !$("arcadePlay")) return;
     this.root.querySelector('[data-action="pause"]').disabled =
       this.mode !== "playing";
+    if (this.id === "one-line") return this.line.render();
     if (this.id === "bom-bom") return renderBomb(this);
     if (this.id === "connect-four") return this.renderConnect();
     if (this.id === "air-hockey") return this.renderHockey();
@@ -868,6 +875,13 @@ export class ArcadeGames {
     if (action === "mode") return this.onMode();
     if (action === "pause") return this.pause();
     if (action === "resume") return this.resume();
+    if (
+      this.id === "one-line" &&
+      (button.dataset.lineAction || button.dataset.lineDot !== undefined)
+    ) {
+      if (button.dataset.lineDot !== undefined && event.detail > 0) return;
+      return this.line.action(button);
+    }
     if (action === "replay") {
       this.firstPlayer =
         this.settings.opponent === "local" ? 1 - this.firstPlayer : 0;
@@ -920,6 +934,7 @@ export class ArcadeGames {
   pause() {
     if (this.mode !== "playing") return;
     this.mode = "paused";
+    if (this.id === "one-line") this.line.save();
     if (this.id === "bom-bom" && this.engine.mine) {
       this.engine.mine.holding = false;
       this.engine.mine.held = 0;

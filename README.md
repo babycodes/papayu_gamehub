@@ -1,6 +1,6 @@
 # Papayu GameHub
 
-Gamehub untuk penjelajah kecil. Sebelas game, termasuk **Bom Bom**, **Memory Match**, **Petualangan Memancing — Teluk Ceria**, **Tic Tac Toe**, **Catur**, dan **Mahjong Anak**, dibuat dengan JavaScript dan Canvas agar bisa dimainkan lewat browser HP maupun desktop.
+Gamehub untuk penjelajah kecil. Dua belas game, termasuk **Satu Garis**, **Bom Bom**, **Memory Match**, **Petualangan Memancing — Teluk Ceria**, **Tic Tac Toe**, **Catur**, dan **Mahjong Anak**, dibuat dengan JavaScript dan Canvas agar bisa dimainkan lewat browser HP maupun desktop.
 
 ## Menjalankan
 
@@ -17,7 +17,7 @@ Server berjalan pada **port 4949**, bind ke `0.0.0.0`. Untuk mengganti port guna
 npm test
 ```
 
-112 tes memeriksa pencarian/filter/pagination library, hasil Tic Tac Toe dan bot yang tidak kalah, langkah Catur legal, rokade/en passant/promosi, skakmat dan bot, siklus ronde memancing, ukuran ikan dan area sentuh, tantangan tarikan, jeda saat menarik, tiga tahap buaya, pemulihan laut, timer frenzy ikan/bintang yang terpisah dan reset ronde, pemilihan nama/kubu serta pergantian pemain pada rematch, dan distribusi ubin, perpindahan otomatis ke lawan, pengambilan bidak, pilihan urutan kolom, pengelompokan gambar yang sama, giliran beruntun, dadu pembuka/seri, serta kemenangan setelah penyusunan Mahjong Anak. Tes juga memeriksa pasangan Memory Match, kemenangan/bot Connect Four, fisika/gol Air Hockey, start palsu dan waktu reaksi, puzzle yang selalu bisa diselesaikan, serta combo, bonus waktu, dan pergantian ronde Tangkap Bintang. Tidak ada langkah build: server menyajikan modul JavaScript langsung.
+126 tes memeriksa pencarian/filter/pagination library, hasil Tic Tac Toe dan bot yang tidak kalah, langkah Catur legal, rokade/en passant/promosi, skakmat dan bot, siklus ronde memancing, ukuran ikan dan area sentuh, tantangan tarikan, jeda saat menarik, tiga tahap buaya, pemulihan laut, timer frenzy ikan/bintang yang terpisah dan reset ronde, pemilihan nama/kubu serta pergantian pemain pada rematch, dan distribusi ubin, perpindahan otomatis ke lawan, pengambilan bidak, pilihan urutan kolom, pengelompokan gambar yang sama, giliran beruntun, dadu pembuka/seri, serta kemenangan setelah penyusunan Mahjong Anak. Tes juga memeriksa pasangan Memory Match, kemenangan/bot Connect Four, fisika/gol Air Hockey, start palsu dan waktu reaksi, puzzle yang selalu bisa diselesaikan, serta combo, bonus waktu, dan pergantian ronde Tangkap Bintang. Tidak ada langkah build: server menyajikan modul JavaScript langsung.
 
 ## Game library
 
@@ -142,7 +142,7 @@ Validasi pengembangan: 72 tes Node lulus, termasuk 1.000 variasi gelombang hingg
 
 ## Pratinjau Gamehub
 
-Banner memiliki slider manual untuk 11 game (panah, tombol pilihan, keyboard, dan swipe). Gambar di `assets/games/*.jpg` merupakan tangkapan layar permainan asli; total sekitar 412 KiB, tanpa CDN atau library baru. Kartu menampilkan nama, jumlah pemain, pilihan lawan, dan tombol Main. Pencarian, kategori, favorit, pagination, statistik lokal, dan panduan memancing tetap tersedia. Server mengizinkan hanya gambar JPEG pada direktori pratinjau tersebut; file konfigurasi dan secret tetap ditolak. Restart `npm start` pada port 4949 setelah memperbarui untuk mengaktifkan rute gambar.
+Banner memiliki slider manual untuk 12 game (panah, tombol pilihan, keyboard, dan swipe). Gambar di `assets/games/*.jpg` merupakan tangkapan layar permainan asli; total sekitar 461 KiB, tanpa CDN atau library baru. Kartu menampilkan nama, jumlah pemain, pilihan lawan, dan tombol Main. Pencarian, kategori, favorit, pagination, statistik lokal, dan panduan memancing tetap tersedia. Server mengizinkan hanya gambar JPEG pada direktori pratinjau tersebut; file konfigurasi dan secret tetap ditolak. Restart `npm start` pada port 4949 setelah memperbarui untuk mengaktifkan rute gambar.
 
 
 ## Bom Bom
@@ -169,7 +169,7 @@ Validasi: 111 tes Node, termasuk serialisasi ronde biasa, tarikan aktif, peringa
 
 ## Palet pastel cerah dan doff untuk seluruh Gamehub
 
-Seluruh library dan **11 game** memakai palet doff yang lebih cerah: krem, denim muda, sage cerah, kuning lembut, peach, dan rose. Latar, papan, kartu, gambar karakter, dan Canvas lebih terang; tinta teks, garis, dan kontrol utama tetap pekat agar terbaca. Warna tiap game dan kartu tetap bervariasi; permukaan, tombol, dialog, pilihan karakter, statistik, papan dan kontrol memakai warna datar tanpa kilau/neon. Giliran aktif tetap memakai border hijau tua, nyawa memakai hati rose, serta peringatan memakai terracotta dengan teks/ikon yang jelas. Catur tetap membedakan bidak putih/hitam, pilihan langkah, langkah terakhir dan skak; Balap Reaksi tetap membedakan tunggu dan mulai lewat warna serta tulisan. Pengaturan reduced motion tetap berlaku.
+Seluruh library dan **12 game** memakai palet doff yang lebih cerah: krem, denim muda, sage cerah, kuning lembut, peach, dan rose. Latar, papan, kartu, gambar karakter, dan Canvas lebih terang; tinta teks, garis, dan kontrol utama tetap pekat agar terbaca. Warna tiap game dan kartu tetap bervariasi; permukaan, tombol, dialog, pilihan karakter, statistik, papan dan kontrol memakai warna datar tanpa kilau/neon. Giliran aktif tetap memakai border hijau tua, nyawa memakai hati rose, serta peringatan memakai terracotta dengan teks/ikon yang jelas. Catur tetap membedakan bidak putih/hitam, pilihan langkah, langkah terakhir dan skak; Balap Reaksi tetap membedakan tunggu dan mulai lewat warna serta tulisan. Pengaturan reduced motion tetap berlaku.
 
 Canvas Air Hockey dan Tangkap Bintang, langit/laut berdasarkan jam, ikan, monster, gambar Puzzle Geser, serta potret Mahjong ikut disesuaikan. Ilustrasi hewan memakai bidang warna datar dan outline; glow Canvas dihapus. Warna ikan/boss yang berasal dari data ronde lama dikonversi **hanya saat digambar** lewat `src/matte-palette.js`, dengan cache maksimal 384 warna. Data permainan, progres tersimpan dan aturan tidak berubah. Tidak ada filter saturasi seluruh halaman, dependency, aset animasi, timer, atau proses server baru. Semua pratinjau JPEG di `assets/games` diperbarui dari tampilan permainan yang sebenarnya.
 
@@ -189,3 +189,16 @@ Bom Bom: efek ledakan dan serpihan memakai CSS, tanpa dependency baru. Giliran a
 Bom Bom memakai ilustrasi vektor ranjau bundar dengan panel hitung mundur digital (05–00), termasuk status jinak. Semua kotak aman memberi +1 poin. Permainan otomatis **seri** jika kedua pemain sama-sama mempunyai satu hati dan hanya satu kotak tertutup yang berisi bom. Aturan berlaku untuk lawan lokal maupun bot, tanpa memilih pemenang berdasarkan urutan giliran atau bonus skor. Jika masih ada kotak aman atau ranjau yang dapat dijinakkan, permainan berlanjut seperti biasa. Dialog hasil menjelaskan penyebab seri; main lagi mempertahankan mode/nama/kubu dan mengganti pemain pertama untuk mode lokal.
 
 Validasi akhir Bom Bom: 120 tes Node lulus. Kasus seri diuji dari kedua pemain awal, melawan bot, serta setelah penjinakan ranjau terakhir. Empat ledakan per pemain belum mengakhiri ronde selama masih ada kotak aman.
+
+
+## Satu Garis
+
+Game solo menghubungkan semua titik lewat satu jalur: mulai dari ▶, bergerak horizontal/vertikal ke tetangga, dan berhenti di ★ setelah semua titik dilewati tepat sekali. Bisa menggeser terus, mengetuk titik satu per satu, atau memakai Tab/panah untuk fokus dan Enter/Spasi untuk memilih. Kembali ke titik sebelumnya atau tombol **Mundur** membatalkan satu langkah. **Ulang garis** mengosongkan jalur pada papan yang sama. Tidak ada timer, nyawa, atau kalah permanen.
+
+Tersedia **10.000 level**, dengan **1.000 level bos** (setiap kelipatan 10). Papan berkembang dari sekitar enam titik hingga maksimal 42 titik (6 kolom × 7 baris) agar tetap nyaman di HP. Tingkat papan meningkat pada level 10/30/60/100. Bos memakai semua titik serta 3–6 gerbang bernomor yang harus dilewati berurutan; level biasa tinggi juga memiliki gerbang. Warna bos berbeda. Generator memakai seed dan backbite untuk mengacak jalur Hamiltonian yang tetap valid, kemudian memilih potongan yang terhubung dan membuang batas kosong. Tidak ada pencarian eksponensial saat membuat papan, unduhan level, atau dependency tambahan. Jalur solusi menjamin setiap papan dapat diselesaikan.
+
+**Petunjuk** menandai langkah berikutnya pada jalur panduan. Jika jalur pemain berbeda dari panduan, ada pilihan eksplisit untuk mengulang garis dan mulai panduan; tombol petunjuk tidak diam-diam menghapus garis pemain atau menyatakan jalur alternatif pasti salah. Gerbang dan titik akhir tetap mengikuti aturan.
+
+Setiap perubahan garis dan penyelesaian level langsung menyimpan checkpoint lokal di `papayu-one-line-v1`: versi, level, seed papan, jalur dan level tertinggi yang terbuka. Menutup tab, refresh, jeda, atau kembali ke Gamehub mempertahankan progres. Buka game lagi dan pilih **Lanjutkan**. Selesai level membuka level berikutnya dan pilihan level lama; memainkan level lama tidak menurunkan batas level yang terbuka. Penyimpanan hanya berlaku pada browser/perangkat yang sama; jika penyimpanan gagal, game memberi pemberitahuan dan tetap bisa dimainkan. Data rusak ditolak dengan batas ukuran dan validasi langkah sebelum dipulihkan.
+
+Validasi: **126 tes Node lulus**. Pemeriksaan tambahan menyelesaikan seluruh **10.000 level** dengan seed terkontrol, termasuk semua bos. Chromium menguji geser pointer/sentuhan, keyboard, penutupan tab dan pemulihan jalur persis, buka level, bos, level terakhir, petunjuk/konfirmasi panduan, undo/reset, penyimpanan gagal, reduced motion, jeda/menu/keluar, serta papan tanpa scroll pada 320×568, 390×844, 844×390, tablet dan desktop. Pratinjau `assets/games/one-line.jpg` diambil dari permainan sebenarnya.

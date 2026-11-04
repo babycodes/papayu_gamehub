@@ -539,9 +539,19 @@ function requestDecision(action) {
   $("exitDescription").textContent = changeMode
     ? "Pertandingan belum selesai. Mengganti mode akan mengakhiri pertandingan ini dan menghapus progresnya. Permainan dijeda selama kamu memilih."
     : "Permainan belum selesai. Jika keluar sekarang, progres pertandingan ini akan hilang. Permainan dijeda selama kamu memilih.";
+  if (activeGame === "one-line") {
+    $("exitTitle").textContent = changeMode
+      ? "Kembali ke pilihan level?"
+      : "Kembali ke Gamehub?";
+    $("exitDescription").textContent = arcade.line.progress.available
+      ? "Level dan jalurmu tersimpan otomatis di browser ini. Kamu bisa melanjutkannya nanti."
+      : "Penyimpanan browser tidak tersedia. Jika keluar, progres ini mungkin tidak dapat dipulihkan.";
+  }
   $("confirmExit").textContent = changeMode
     ? "Akhiri & pilih mode"
     : "Keluar ke Gamehub";
+  if (activeGame === "one-line" && changeMode)
+    $("confirmExit").textContent = "Pilih level";
   if (session().mode === "playing" || session().mode === "paused") {
     resumeAfterExit = session().mode === "playing";
     pause();
@@ -629,6 +639,10 @@ window.addEventListener("popstate", () => {
   } else leaveGame();
 });
 window.addEventListener("beforeunload", (event) => {
+  if (activeGame === "one-line") {
+    arcade.line.save();
+    return;
+  }
   if (inGame && activeGame === "fishing") {
     checkpointFishing();
     return;

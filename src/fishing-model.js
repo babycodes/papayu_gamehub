@@ -8,14 +8,32 @@ import { Sphere } from "ogl/extras/Sphere.js";
 import { buildFishingMesh } from "./fishing-meshes.js";
 import { matteColor } from "./matte-palette.js";
 
-const columns = 5;
-const cellWidth = 152;
-const cellHeight = 108;
 const spriteWidth = 3.85;
-const spriteHeight = (spriteWidth * cellHeight) / cellWidth;
+const spriteAspect = 108 / 152;
+const spriteHeight = spriteWidth * spriteAspect;
 const atlasBudget = 16 * 1024 * 1024;
-const atlasWidth = columns * cellWidth;
-const atlasHeight = 6 * cellHeight;
+const resolutions = [96, 128, 192, 256, 384, 448, 512, 576, 640, 768];
+// Keep all ordinary species and bonus sprites in cache together at high DPR.
+const ordinaryLimits = {
+  fish: 256,
+  clock: 192,
+  star: 256,
+  puffer: 384,
+  shark: 448,
+  whale: 576,
+};
+
+function sphereAttributes(gl, widthSegments, heightSegments) {
+  const sphere = new Sphere(gl, { radius: 1, widthSegments, heightSegments });
+  const attributes = Object.fromEntries(
+    ["position", "normal", "index"].map((name) => {
+      const { size, data } = sphere.attributes[name];
+      return [name, { size, data }];
+    }),
+  );
+  sphere.remove();
+  return attributes;
+}
 
 const vertex = `
   attribute vec3 position;
@@ -143,8 +161,8 @@ export function createFishModel() {
 
   const renderer = new Renderer({
     canvas,
-    width: atlasWidth,
-    height: atlasHeight,
+    width: 1,
+    height: 1,
     alpha: true,
     antialias: true,
     webgl: webgl2 ? 2 : 1,
@@ -154,29 +172,15 @@ export function createFishModel() {
     return null;
   }
 
-  const right = (columns * spriteWidth) / 2;
-  const top = ((atlasHeight / cellHeight) * spriteHeight) / 2;
-  const camera = new Camera(gl, {
-    left: -right,
-    right,
-    bottom: -top,
-    top,
-    near: 0.1,
-    far: 10,
-  });
+  const viewportLimit = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+  const bufferLimit = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
+  const maxWidth = Math.min(viewportLimit[0], bufferLimit);
+  const maxHeight = Math.min(viewportLimit[1], bufferLimit);
+  const camera = new Camera(gl, { near: 0.1, far: 10 });
   camera.position.z = 4;
-  const sphere = new Sphere(gl, {
-    radius: 1,
-    widthSegments: 14,
-    heightSegments: 10,
-  });
+  const detailedSphere = sphereAttributes(gl, 26, 18);
   const shapes = {
-    sphere: Object.fromEntries(
-      ["position", "normal", "index"].map((name) => {
-        const { size, data } = sphere.attributes[name];
-        return [name, { size, data }];
-      }),
-    ),
+    sphere: sphereAttributes(gl, 14, 10),
     fin: solid([
       [1, 0],
       [0.12, 0.67],
@@ -193,7 +197,6 @@ export function createFishModel() {
       }),
     ),
   };
-  sphere.remove();
   const program = new Program(gl, { vertex, fragment });
   gl.clearColor(0, 0, 0, 0);
 
@@ -201,18 +204,27 @@ export function createFishModel() {
   const pending = new Map();
   const keys = new WeakMap();
   let bytes = 0;
+  let frame = 0;
   let canBake = true;
   canvas.addEventListener("webglcontextlost", () => {
     canBake = false;
   });
 
-  function bake(fish) {
+  function bake({ fish, row, frames, cellWidth }) {
     const hex = /^#[0-9a-f]{6}$/i;
     if (!hex.test(fish.color) || !hex.test(fish.accent)) return null;
-    const height = (fish.boss ? 6 : fish.bonus ? 1 : 2) * cellHeight;
+    const cellHeight = Math.round(cellWidth * spriteAspect);
+    const width = frames * cellWidth;
+    const right = (frames * spriteWidth) / 2;
+    camera.orthographic({
+      left: -right,
+      right,
+      bottom: -spriteHeight / 2,
+      top: spriteHeight / 2,
+    });
     const atlas = document.createElement("canvas");
-    atlas.width = atlasWidth;
-    atlas.height = height;
+    atlas.width = width;
+    atlas.height = cellHeight;
     const bitmap = atlas.getContext("2d");
     if (!bitmap) return null;
     const colors = new Map();
@@ -223,53 +235,53 @@ export function createFishModel() {
       ]),
     );
 
-    for (let row = 0; row < height / cellHeight; row++) {
-      for (let column = 0; column < columns; column++) {
-        const wag = (column / (columns - 1)) * 2 - 1;
-        const centerX = (column + 0.5) * spriteWidth - right;
-        const centerY = top - (row + 0.5) * spriteHeight;
-        const yaw = -0.08 + wag * 0.25;
-        const yawCos = Math.cos(yaw);
-        const yawSin = Math.sin(yaw);
+    for (let column = 0; column < frames; column++) {
+      const wag = frames === 1 ? 0 : (column / (frames - 1)) * 2 - 1;
+      const centerX = (column + 0.5) * spriteWidth - right;
+      const yaw = -0.08 + wag * 0.25;
+      const yawCos = Math.cos(yaw);
+      const yawSin = Math.sin(yaw);
 
-        const part = (hex, x, y, z, sx, sy, sz, angle = 0, shape) => {
-          if (!colors.has(hex)) {
-            const matte = matteColor(hex);
-            colors.set(
-              hex,
-              [1, 3, 5].map(
-                (offset) => parseInt(matte.slice(offset, offset + 2), 16) / 255,
-              ),
-            );
-          }
-          const batch = groups[shape] || groups.sphere;
-          batch.origin.push(x, y, z, shape === "belly" ? 0.48 : 0);
-          batch.size.push(sx, sy, sz);
-          batch.rotation.push(Math.cos(angle), Math.sin(angle), yawCos, yawSin);
-          batch.center.push(centerX, centerY);
-          batch.color.push(...colors.get(hex));
-        };
+      const part = (hex, x, y, z, sx, sy, sz, angle = 0, shape) => {
+        if (!colors.has(hex)) {
+          const matte = matteColor(hex);
+          colors.set(
+            hex,
+            [1, 3, 5].map(
+              (offset) => parseInt(matte.slice(offset, offset + 2), 16) / 255,
+            ),
+          );
+        }
+        const batch = groups[shape] || groups.sphere;
+        batch.origin.push(x, y, z, shape === "belly" ? 0.48 : 0);
+        batch.size.push(sx, sy, sz);
+        batch.rotation.push(Math.cos(angle), Math.sin(angle), yawCos, yawSin);
+        batch.center.push(centerX, 0);
+        batch.color.push(...colors.get(hex));
+      };
 
-        if (
-          buildFishingMesh(part, fish, {
-            wag,
-            blink: row === 1 || row === 3,
-            monster: row === 2 || row === 3 || row === 5,
-            feeding: row >= 4,
-          }) === false
-        )
-          return null;
-      }
+      if (
+        buildFishingMesh(part, fish, {
+          wag,
+          blink: row === 1 || row === 3,
+          monster: row === 2 || row === 3 || row === 5,
+          feeding: row >= 4,
+        }) === false
+      )
+        return null;
     }
-
     const scene = new Transform();
     const geometries = [];
     try {
       // A single instanced draw per shape renders the entire atlas.
       for (const [shape, parts] of Object.entries(groups)) {
         if (!parts.origin.length) continue;
+        const shapeAttributes =
+          shape === "sphere" && cellWidth >= 384
+            ? detailedSphere
+            : shapes[shape];
         const base = Object.fromEntries(
-          Object.entries(shapes[shape]).map(([name, attr]) => [
+          Object.entries(shapeAttributes).map(([name, attr]) => [
             name,
             { ...attr },
           ]),
@@ -282,84 +294,121 @@ export function createFishModel() {
         const mesh = new Mesh(gl, { geometry, program, frustumCulled: false });
         mesh.setParent(scene);
       }
+      if (renderer.width !== width || renderer.height !== cellHeight)
+        renderer.setSize(width, cellHeight);
       renderer.render({ scene, camera });
       if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR)
         throw new Error("Unable to render fishing sprites");
-      bitmap.drawImage(
-        canvas,
-        0,
-        0,
-        atlasWidth,
-        height,
-        0,
-        0,
-        atlasWidth,
-        height,
-      );
+      bitmap.drawImage(canvas, 0, 0);
     } finally {
       for (const geometry of geometries) geometry.remove();
+      if (cellWidth >= 512) renderer.setSize(1, 1);
     }
     return atlas;
   }
 
   function prepareFrame() {
     // Bake at most one newly visible appearance per active frame.
+    for (const [key, request] of pending)
+      if (request.frame !== frame) pending.delete(key);
     const next = pending.entries().next().value;
-    pending.clear();
+    frame++;
     if (!canBake || !next) return;
-    const [key, fish] = next;
+    const [key, request] = next;
+    pending.delete(key);
     let atlas;
     try {
-      atlas = bake(fish);
+      atlas = bake(request);
     } catch {
       canBake = false;
       return;
     }
     const size = atlas ? atlas.width * atlas.height * 4 : 0;
-    while (bytes + size > atlasBudget) {
-      const [oldest, entry] = atlases.entries().next().value;
-      bytes -= entry.size;
-      atlases.delete(oldest);
-    }
-    // A zero-size entry remembers that an old save used an unsupported model.
-    if (atlases.size >= 32) {
-      const [oldest, entry] = atlases.entries().next().value;
-      bytes -= entry.size;
-      atlases.delete(oldest);
-    }
-    atlases.set(key, { atlas, size });
+    removeAtlas(key);
+    // A zero-size entry remembers an unsupported appearance from an old save.
+    while (bytes + size > atlasBudget || atlases.size >= 64)
+      removeAtlas(atlases.keys().next().value);
+    atlases.set(key, {
+      atlas,
+      size,
+      frames: request.frames,
+      cellWidth: request.cellWidth,
+    });
     bytes += size;
   }
 
-  function requestAtlas(fish) {
+  function removeAtlas(key) {
+    const entry = atlases.get(key);
+    if (!entry) return;
+    if (entry.atlas) entry.atlas.width = 0;
+    bytes -= entry.size;
+    atlases.delete(key);
+  }
+
+  function appearanceKey(fish) {
     const style = keys.get(fish);
     // A mutation updates the existing fish object in place.
     const mutation = fish.mutations;
-    const key =
-      style && style.mutation === mutation && style.color === fish.color
-        ? style.key
-        : appearance(fish);
-    if (key !== style?.key)
-      keys.set(fish, { key, mutation, color: fish.color });
-    if (canBake && !atlases.has(key)) pending.set(key, fish);
+    if (style && style.mutation === mutation && style.color === fish.color)
+      return style.key;
+
+    const key = appearance(fish);
+    keys.set(fish, { key, mutation, color: fish.color });
     return key;
   }
 
-  function draw(ctx, fish, size, pose, spooky) {
-    const key = requestAtlas(fish);
+  function requestRow(key, fish, size, pixelRatio, row) {
+    const frames = row === 1 || row === 3 ? 1 : 5;
+    const target = size * pixelRatio * spriteWidth;
+    const tier =
+      resolutions.find((value) => value >= target) ?? resolutions.at(-1);
+    const limit = fish.boss
+      ? fish.waveCount > 1
+        ? 512
+        : row >= 4
+          ? 640
+          : 768
+      : (ordinaryLimits[fish.kind] ?? 256);
+    const cellWidth = Math.min(
+      tier,
+      limit,
+      Math.floor(maxWidth / frames),
+      Math.floor(maxHeight / spriteAspect),
+    );
     const entry = atlases.get(key);
-    if (!entry) return false;
-    atlases.delete(key);
-    atlases.set(key, entry);
-    if (!entry.atlas) return false;
+    if (!canBake || (entry && (!entry.atlas || entry.cellWidth >= cellWidth)))
+      return;
+    const request = pending.get(key);
+    if (request && request.cellWidth >= cellWidth) request.frame = frame;
+    else pending.set(key, { fish, row, frames, cellWidth, frame });
+  }
 
+  function requestAtlas(fish, size, pixelRatio, spooky) {
+    const row = spooky ? 2 : 0;
+    requestRow(`${appearanceKey(fish)}:${row}`, fish, size, pixelRatio, row);
+  }
+
+  function draw(ctx, fish, size, pose, spooky, pixelRatio = 1) {
+    const model = appearanceKey(fish);
     const monster = !!fish.boss && spooky && pose.friendly < 0.5;
+    const normal = Number(monster) * 2;
     const blink = pose.blink < 0.5 ? 1 : 0;
     const row = fish.bonus
       ? 0
       : fish.boss && pose.mouth > 0
         ? 4 + Number(monster)
-        : Number(monster) * 2 + blink;
+        : normal + blink;
+    const key = `${model}:${row}`;
+    requestRow(key, fish, size, pixelRatio, row);
+
+    // Keep the previous size while it is upgraded, or show open eyes while an
+    // expression is still baking. Both paths use the same OGL model.
+    const cachedKey = atlases.has(key) ? key : `${model}:${normal}`;
+    const entry = atlases.get(cachedKey);
+    if (!entry?.atlas) return false;
+    atlases.delete(cachedKey);
+    atlases.set(cachedKey, entry);
+
     // The same game clock advances every pose, including the second hand.
     const motion = fish.bonus
       ? Math.sin(pose.time * 4.8)
@@ -367,17 +416,17 @@ export function createFishModel() {
         ? pose.tail / (fish.boss ? 0.3 : 0.16)
         : pose.limb / 0.16;
     const wag = Math.max(-1, Math.min(1, motion));
-    const column = Math.round(((wag + 1) / 2) * (columns - 1));
+    const column = Math.round(((wag + 1) / 2) * (entry.frames - 1));
     const w = spriteWidth * size * pose.breathe;
     const h = spriteHeight * size * pose.breathe;
     ctx.save();
     ctx.rotate(pose.sway);
     ctx.drawImage(
       entry.atlas,
-      column * cellWidth,
-      row * cellHeight,
-      cellWidth,
-      cellHeight,
+      column * entry.cellWidth,
+      0,
+      entry.cellWidth,
+      entry.atlas.height,
       -w / 2,
       -h / 2,
       w,

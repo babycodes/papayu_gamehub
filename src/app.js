@@ -15,6 +15,7 @@ const canvas = $("sea"),
 const game = new FishingGame();
 let width = 800,
   height = 470,
+  renderScale = 1,
   frameTime = 0,
   lastTime = 0,
   lastUI = 0,
@@ -193,10 +194,14 @@ function resize() {
   width = rect.width;
   height = rect.height;
   game.viewport = { width, height };
-  const dpr = Math.min(devicePixelRatio || 1, 2);
-  canvas.width = width * dpr;
-  canvas.height = height * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  renderScale = Math.min(devicePixelRatio || 1, 2);
+  const pixelWidth = Math.round(width * renderScale);
+  const pixelHeight = Math.round(height * renderScale);
+  if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+    canvas.width = pixelWidth;
+    canvas.height = pixelHeight;
+  }
+  ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
 }
 new ResizeObserver(resize).observe(canvas);
 const activeTones = new Set();
@@ -923,9 +928,9 @@ function rounded(x, y, w, h, r, color) {
   ctx.roundRect(x, y, w, h, r);
   ctx.fill();
 }
-function drawAnimal(fish, size, pose) {
+function drawAnimal(fish, size, pose, pixelRatio = renderScale) {
   const spooky = bossStyle === "spooky";
-  if (!fishModel?.draw(ctx, fish, size, pose, spooky))
+  if (!fishModel?.draw(ctx, fish, size, pose, spooky, pixelRatio))
     drawFishingAnimal(ctx, fish, size, pose, spooky);
 }
 
@@ -1414,6 +1419,7 @@ function draw(t, dt) {
       fishingMotion.boss,
       fishSize(fishingMotion.boss, width, height),
       { ...fishingMotion.pose(fishingMotion.boss), friendly: 1 },
+      renderScale * 0.45,
     );
     ctx.restore();
   }
@@ -1525,7 +1531,10 @@ function frame(now) {
         .catch(() => {});
       fishModel = loadedFishModel;
       if (fishModel && game.bossState === "warning")
-        for (const boss of game.bossWave) fishModel.requestAtlas(boss);
+        for (const boss of game.bossWave)
+          fishModel.requestAtlas(
+            boss, fishSize(boss, width, height), renderScale, bossStyle === "spooky",
+          );
       fishModel?.prepareFrame();
     }
     fishingMotion.update(dt, game.mode === "playing");

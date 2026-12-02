@@ -1,15 +1,11 @@
-import { Group, Tween, Easing } from "@tweenjs/tween.js";
-
 // One clock shared with the game: no extra animation loop or background timers.
 export class FishingMotion {
   constructor(reducedMotion = false) {
     this.reducedMotion = reducedMotion;
-    this.group = new Group();
     this.channels = new Map();
     this.reset();
   }
   reset() {
-    this.group.removeAll();
     this.channels.clear();
     this.time = 0;
     this.boss = null;
@@ -24,26 +20,20 @@ export class FishingMotion {
       escape: 0,
     };
   }
-  transition(channel, values, duration = 700, target = this.state) {
-    const previous = this.channels.get(channel);
-    if (previous) {
-      previous.stop();
-      this.group.remove(previous);
-      this.channels.delete(channel);
-    }
+  transition(channel, property, end, duration, target = this.state) {
     if (this.reducedMotion) {
-      Object.assign(target, values);
+      this.channels.delete(channel);
+      target[property] = end;
       return;
     }
-    const tween = new Tween(target, this.group)
-      .to(values, duration)
-      .easing(Easing.Cubic.Out)
-      .start(this.time);
-    tween.onComplete(() => {
-      this.group.remove(tween);
-      if (this.channels.get(channel) === tween) this.channels.delete(channel);
+    this.channels.set(channel, {
+      target,
+      property,
+      start: target[property],
+      end,
+      startedAt: this.time,
+      duration,
     });
-    this.channels.set(channel, tween);
   }
   handle(event) {
     if (event.type === "boss-warning") {
@@ -57,14 +47,14 @@ export class FishingMotion {
       this.boss = event.boss;
       this.state.friendly = 0;
       this.state.celebration = 0;
-      this.transition("sea", { sea: 1 }, 1700);
+      this.transition("sea", "sea", 1, 1700);
     }
     if (event.type === "boss-arrived") {
       this.boss = event.boss;
       this.state.presence = 0;
-      this.transition("presence", { presence: 1 }, 650);
+      this.transition("presence", "presence", 1, 650);
       for (const [id, actor] of this.actors)
-        this.transition(`actor:${id}:presence`, { presence: 1 }, 650, actor);
+        this.transition(`actor:${id}:presence`, "presence", 1, 650, actor);
     }
     if (
       (event.type === "hooked" && event.fish.boss) ||
@@ -72,65 +62,72 @@ export class FishingMotion {
       (event.type === "boss-failed" && !event.fled)
     ) {
       this.state.recoil = 1;
-      this.transition("recoil", { recoil: 0 }, 500);
+      this.transition("recoil", "recoil", 0, 500);
       const id = event.fish?.encounterId || event.fish?.id,
         actor = this.actors.get(id);
       if (actor) {
         actor.recoil = 1;
-        this.transition(`actor:${id}:recoil`, { recoil: 0 }, 500, actor);
+        this.transition(`actor:${id}:recoil`, "recoil", 0, 500, actor);
       }
     }
     if (event.type === "fight-won" && event.fish.boss) {
-      this.transition("friendly", { friendly: 1 }, 500);
+      this.transition("friendly", "friendly", 1, 500);
       const id = event.fish.encounterId || event.fish.id,
         actor = this.actors.get(id);
       if (actor)
-        this.transition(`actor:${id}:friendly`, { friendly: 1 }, 500, actor);
+        this.transition(`actor:${id}:friendly`, "friendly", 1, 500, actor);
     }
     if (event.type === "boss-finished") {
       this.removeActor(event.fish.encounterId || event.fish.id);
       if (event.caught && !this.reducedMotion) {
         this.boss = event.fish;
         this.state.celebration = 1;
-        this.transition("celebration", { celebration: 0 }, 1300);
+        this.transition("celebration", "celebration", 0, 1300);
       }
     }
     if (event.type === "boss-failed" && event.fled && !this.reducedMotion) {
       this.escapedBoss = { ...event.fish };
       this.state.escape = 1;
-      this.transition("escape", { escape: 0 }, 1000);
+      this.transition("escape", "escape", 0, 1000);
     }
     if (event.type === "sea-return") {
       for (const id of this.actors.keys()) this.removeActor(id);
-      this.transition("sea", { sea: 0 }, 1100);
-      this.transition("presence", { presence: 0 }, 450);
+      this.transition("sea", "sea", 0, 1100);
+      this.transition("presence", "presence", 0, 450);
       if (event.caught && !this.reducedMotion) {
         this.state.celebration = 1;
-        this.transition("celebration", { celebration: 0 }, 1300);
+        this.transition("celebration", "celebration", 0, 1300);
       }
     }
     if (event.type === "end") this.reset();
   }
   removeActor(id) {
-    for (const [channel, tween] of this.channels) {
-      if (channel.startsWith(`actor:${id}:`)) {
-        tween.stop();
-        this.group.remove(tween);
-        this.channels.delete(channel);
-      }
+    for (const channel of this.channels.keys()) {
+      if (channel.startsWith(`actor:${id}:`)) this.channels.delete(channel);
     }
     this.actors.delete(id);
   }
   update(dt, playing) {
     if (!playing || !Number.isFinite(dt) || dt <= 0) return;
     this.time += Math.min(dt, 0.05) * 1000;
-    this.group.update(this.time);
+    for (const [channel, transition] of this.channels) {
+      const { target, property, start, end, startedAt, duration } = transition;
+      const progress = (this.time - startedAt) / duration;
+      if (progress >= 1) {
+        target[property] = end;
+        this.channels.delete(channel);
+      } else {
+        const eased = 1 - (1 - progress) ** 3;
+        target[property] = start + (end - start) * eased;
+      }
+    }
   }
   setReducedMotion(value) {
     this.reducedMotion = !!value;
     if (value) {
-      for (const tween of this.group.getAll()) tween.end();
-      this.group.removeAll();
+      for (const { target, property, end } of this.channels.values()) {
+        target[property] = end;
+      }
       this.channels.clear();
       this.state.recoil = 0;
       this.state.celebration = 0;

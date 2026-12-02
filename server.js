@@ -12,6 +12,26 @@ const types = {
   ".svg": "image/svg+xml",
   ".jpg": "image/jpeg",
 };
+const oglModules = new Set([
+  "core/Camera.js",
+  "core/Geometry.js",
+  "core/Mesh.js",
+  "core/Program.js",
+  "core/Renderer.js",
+  "core/Transform.js",
+  "extras/Sphere.js",
+  "math/Euler.js",
+  "math/Mat3.js",
+  "math/Mat4.js",
+  "math/Quat.js",
+  "math/Vec3.js",
+  "math/functions/EulerFunc.js",
+  "math/functions/Mat3Func.js",
+  "math/functions/Mat4Func.js",
+  "math/functions/QuatFunc.js",
+  "math/functions/Vec3Func.js",
+  "math/functions/Vec4Func.js",
+]);
 const server = http.createServer(async (req, res) => {
   try {
     const pathname = decodeURIComponent(
@@ -24,13 +44,15 @@ const server = http.createServer(async (req, res) => {
       throw Error("Forbidden");
     const vendorFiles = {
       "/vendor/chess.js": "node_modules/chess.js/dist/esm/chess.js",
-      "/vendor/tween.js": "node_modules/@tweenjs/tween.js/dist/tween.esm.js",
       "/vendor/perfect-freehand.js":
         "node_modules/perfect-freehand/dist/esm/index.mjs",
     };
-    const vendorFile = Object.hasOwn(vendorFiles, pathname)
+    const oglModule = pathname.slice("/vendor/ogl/".length);
+    let vendorFile = Object.hasOwn(vendorFiles, pathname)
       ? vendorFiles[pathname]
       : null;
+    if (pathname.startsWith("/vendor/ogl/") && oglModules.has(oglModule))
+      vendorFile = `node_modules/ogl/src/${oglModule}`;
     const target = vendorFile
       ? path.join(root, vendorFile)
       : path.resolve(root, "." + (pathname === "/" ? "/index.html" : pathname));

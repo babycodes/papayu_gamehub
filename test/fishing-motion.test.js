@@ -27,7 +27,7 @@ test("boss arrival, reaction and victory blend smoothly and return to a clear oc
   assert.equal(m.state.sea, 0);
   assert.equal(m.state.presence, 0);
   assert.equal(m.state.celebration, 0);
-  assert.equal(m.group.getAll().length, 0);
+  assert.equal(m.channels.size, 0);
 });
 test("paused animations freeze their clock, eye pose, limbs and sea transitions", () => {
   const m = new FishingMotion();
@@ -50,13 +50,12 @@ test("replaced tween channels and reset do not leave background animations behin
     m.handle({ type: "fight-stage" });
     m.update(0.01, true);
   }
-  assert.equal(m.group.getAll().length, 1);
+  assert.equal(m.channels.size, 1);
   advance(m, 1);
-  assert.equal(m.group.getAll().length, 0);
   assert.equal(m.channels.size, 0);
   m.handle({ type: "boss-warning", boss });
   m.reset();
-  assert.equal(m.group.getAll().length, 0);
+  assert.equal(m.channels.size, 0);
   assert.equal(m.boss, null);
   assert.equal(m.state.sea, 0);
 });
@@ -66,14 +65,14 @@ test("reduced motion finishes transitions immediately and palettes blend within 
   m.handle({ type: "boss-arrived", boss });
   assert.equal(m.state.sea, 1);
   assert.equal(m.state.presence, 1);
-  assert.equal(m.group.getAll().length, 0);
+  assert.equal(m.channels.size, 0);
   assert.equal(m.pose(boss).limb, 0);
   m.setReducedMotion(false);
   m.handle({ type: "sea-return", caught: true, boss });
   m.setReducedMotion(true);
   assert.equal(m.state.sea, 0);
   assert.equal(m.state.celebration, 0);
-  assert.equal(m.group.getAll().length, 0);
+  assert.equal(m.channels.size, 0);
   assert.equal(mixColor("#000000", "#ffffff", 0.5), "rgb(128, 128, 128)");
   assert.equal(mixColor("#000000", "#ffffff", 2), "rgb(255, 255, 255)");
   assert.notDeepEqual(bossSea(boss), bossSea(FISHING_BOSSES[0]));
@@ -117,7 +116,7 @@ test("capturing one boss changes its expression without changing its companions 
   m.handle({ type: "sea-return", caught: true, boss: b });
   advance(m, 1.5);
   assert.equal(m.actors.size, 0);
-  assert.equal(m.group.getAll().length, 0);
+  assert.equal(m.channels.size, 0);
   m.reset();
   assert.equal(m.actors.size, 0);
 });
@@ -134,13 +133,11 @@ test("hundreds of rapid waves keep at most three actor states and bounded tween 
     m.handle({ type: "fight-won", fish: bosses[0] });
     m.update(0.05, true);
     assert.equal(m.actors.size, 3);
-    assert.ok(m.group.getAll().length <= 8);
     assert.ok(m.channels.size <= 8);
   }
   m.reset();
   assert.equal(m.actors.size, 0);
   assert.equal(m.channels.size, 0);
-  assert.equal(m.group.getAll().length, 0);
 });
 
 test("a fleeing boss animates independently, freezes on pause and releases its tween", () => {
@@ -157,7 +154,6 @@ test("a fleeing boss animates independently, freezes on pause and releases its t
   advance(m, 1);
   assert.equal(m.state.escape, 0);
   assert.equal(m.channels.size, 0);
-  assert.equal(m.group.getAll().length, 0);
   m.handle({ type: "boss-failed", fish, fled: true });
   m.setReducedMotion(true);
   assert.equal(m.state.escape, 0);

@@ -88,6 +88,7 @@ $("resumeSavedFishing").addEventListener("click", () => openGame("fishing"));
 const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
 let reducedMotion = motionPreference.matches;
 const fishingMotion = new FishingMotion(reducedMotion);
+let fishModelLoad, loadedFishModel, fishModel;
 motionPreference.addEventListener("change", (event) => {
   reducedMotion = event.matches;
   fishingMotion.setReducedMotion(reducedMotion);
@@ -1012,33 +1013,29 @@ function drawFish(fish, x, y, caught = false) {
           ? Math.sin(game.elapsed * 11) * 0.16
           : 0),
     );
-  drawFishingAnimal(
-    ctx,
-    fish,
-    s,
-    {
-      ...fishingMotion.pose(
-        fish,
-        game.hook.catch === fish
-          ? game.fight ||
-              (!fish.boss && !fish.bonus
-                ? { total: game.elapsed, stage: 0 }
-                : null)
-          : null,
-      ),
-      mouth:
-        feeding?.predator === fish
-          ? feeding.phase === "hunt"
-            ? 0.35
-            : feeding.phase === "bite"
-              ? 1
-              : reducedMotion
-                ? 0.2
-                : 0.2 + (Math.sin(feeding.clock * 17) + 1) * 0.2
-          : 0,
-    },
-    bossStyle === "spooky",
-  );
+  const pose = {
+    ...fishingMotion.pose(
+      fish,
+      game.hook.catch === fish
+        ? game.fight ||
+            (!fish.boss && !fish.bonus
+              ? { total: game.elapsed, stage: 0 }
+              : null)
+        : null,
+    ),
+    mouth:
+      feeding?.predator === fish
+        ? feeding.phase === "hunt"
+          ? 0.35
+          : feeding.phase === "bite"
+            ? 1
+            : reducedMotion
+              ? 0.2
+              : 0.2 + (Math.sin(feeding.clock * 17) + 1) * 0.2
+        : 0,
+  };
+  if (!fishModel?.(ctx, fish, s, pose))
+    drawFishingAnimal(ctx, fish, s, pose, bossStyle === "spooky");
   ctx.restore();
 }
 
@@ -1518,6 +1515,15 @@ function frame(now) {
     lastUI = now;
   }
   if (inGame && activeGame === "fishing") {
+    if (game.mode === "playing") {
+      // Adopt the model on an active frame so a paused scene cannot change.
+      fishModelLoad ??= import("./fishing-model.js")
+        .then(({ createFishModel }) => {
+          loadedFishModel = createFishModel();
+        })
+        .catch(() => {});
+      fishModel = loadedFishModel;
+    }
     fishingMotion.update(dt, game.mode === "playing");
     draw(frameTime, dt);
   }

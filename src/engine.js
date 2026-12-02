@@ -51,7 +51,7 @@ export const LAYERS = [
   },
 ];
 export function fishSize(fish, width = 650, height = 470, giant = false) {
-  const scale = Math.max(0.55, Math.min(1.2, width / 600, height / 430));
+  const scale = Math.max(0.55, Math.min(width / 600, height / 430));
   const multi = fish.boss && fish.waveCount > 1;
   const horizontal = multi && width / height > 1.6;
   const growth = fish.boss ? Math.min(5, fish.tier || 0) * 0.008 : 0;

@@ -145,6 +145,16 @@ test("deep fish are larger, giant moments enlarge ordinary fish, and phone sizes
       assert.ok(fishSize(fish, w, h, true) <= w * 0.23);
     }
 });
+test("fishing assets grow with the desktop viewport and fit within short mobile screens", () => {
+  const whale = LAYERS[4];
+  const phone = fishSize(whale, 390, 640);
+  const widePhone = fishSize(whale, 844, 230);
+  const desktop = fishSize(whale, 1920, 900);
+  const ultraHD = fishSize(whale, 3840, 1800);
+  assert.ok(desktop > phone * 2);
+  assert.equal(ultraHD, desktop * 2);
+  assert.ok(widePhone < 230 * 0.245);
+});
 test("large fish use visible hit areas and require a fight before scoring", () => {
   const game = new FishingGame(() => 0.5);
   game.reset();
@@ -571,6 +581,8 @@ test("three bosses stay inside portrait and landscape canvases and pause freezes
   for (const viewport of [
     { width: 320, height: 375 },
     { width: 844, height: 230 },
+    { width: 1920, height: 900 },
+    { width: 3840, height: 1800 },
   ]) {
     const g = new FishingGame(() => 0.5);
     g.reset();

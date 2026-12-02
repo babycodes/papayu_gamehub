@@ -16,6 +16,7 @@ const game = new FishingGame();
 let width = 800,
   height = 470,
   renderScale = 1,
+  screenDpr = 1,
   frameTime = 0,
   lastTime = 0,
   lastUI = 0,
@@ -194,7 +195,12 @@ function resize() {
   width = rect.width;
   height = rect.height;
   game.viewport = { width, height };
-  renderScale = Math.min(devicePixelRatio || 1, 2);
+  screenDpr = devicePixelRatio || 1;
+  const pixelBudget = 12_000_000;
+  renderScale = Math.min(
+    screenDpr,
+    Math.sqrt(pixelBudget / (width * height)),
+  );
   const pixelWidth = Math.round(width * renderScale);
   const pixelHeight = Math.round(height * renderScale);
   if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
@@ -202,6 +208,7 @@ function resize() {
     canvas.height = pixelHeight;
   }
   ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
+  loadedFishModel?.setViewport(pixelWidth, pixelHeight);
 }
 new ResizeObserver(resize).observe(canvas);
 const activeTones = new Set();
@@ -1522,11 +1529,13 @@ function frame(now) {
     lastUI = now;
   }
   if (inGame && activeGame === "fishing") {
+    if ((devicePixelRatio || 1) !== screenDpr) resize();
     if (game.mode === "playing") {
       // Adopt the model on an active frame so a paused scene cannot change.
       fishModelLoad ??= import("./fishing-model.js")
         .then(({ createFishModel }) => {
           loadedFishModel = createFishModel();
+          loadedFishModel?.setViewport(canvas.width, canvas.height);
         })
         .catch(() => {});
       fishModel = loadedFishModel;

@@ -104,10 +104,11 @@ Potret karakter merupakan ilustrasi SVG kecil yang dibundel di `src/tile-charact
 ## Struktur dan pengembangan berikutnya
 
 - `src/fishing-art.js`: ilustrasi Canvas 2D untuk ikan, bonus, dan perender cadangan.
-- `src/fishing-model.js`: model 3D dan atlas sprite OGL untuk ikan hijau dan kuning.
-- `src/boss-art.js`: sembilan siluet monster, rig animasi, ekspresi, dan kurva organik dengan Perfect Freehand.
+- `src/fishing-model.js`: perender OGL dan cache atlas sprite untuk ikan, boss, dan bonus.
+- `src/fishing-meshes.js`: bentuk 3D, ekspresi, dan ciri mutasi pada aset memancing.
+- `src/boss-art.js`: ilustrasi monster Canvas 2D cadangan dengan Perfect Freehand.
 - `src/fishing-motion.js`: clock animasi, interpolasi, pose semua hewan, dan palet laut. Clock animasi dijeda bersama permainan.
-- `src/fishing-bosses.js`: 20 karakter dasar, generator variasi, jumlah per gelombang, ambang skor tanpa batas, hadiah, dan durasi Laut Raksasa.
+- `src/fishing-bosses.js`: 29 karakter dasar, generator variasi, jumlah per gelombang, ambang skor tanpa batas, hadiah, dan durasi Laut Raksasa.
 - `src/engine.js`: aturan permainan, waktu, skor, spawn ikan, dan pergerakan kail; terpisah dari tampilan agar mudah dijadikan referensi untuk port Flutter.
 - `src/app.js`: gambar Canvas, input sentuh/keyboard, suara, pergantian halaman, dan menu keluar.
 - `src/library.js`: pencarian, filter, favorit, pagination, dan statistik lokal.
@@ -133,9 +134,9 @@ Aplikasi tidak membutuhkan `.env`, secret, akun, analytics, atau koneksi pihak k
 
 ## Grafis ringan dan batas sumber daya
 
-[OGL 1.0.11](https://github.com/oframe/ogl) dimuat saat pemain mulai memancing. Model ikan hijau dan kuning memakai kamera ortografis, pencahayaan, dan sirip 3D. Satu render WebGL menghasilkan atlas untuk ayunan ekor dan kedipan. Loop permainan menggambar sprite itu di Canvas 2D dan mengikuti jam animasi yang sama. Browser yang tidak bisa membuat atlas memakai ilustrasi 2D.
+[OGL 1.0.11](https://github.com/oframe/ogl) dimuat saat pemain mulai memancing. Semua ikan, boss, bintang laut, dan bonus waktu memakai model 3D dengan kamera ortografis dan pencahayaan. WebGL merender satu atlas per variasi yang terlihat, maksimal satu atlas per frame aktif. Sprite yang sudah dibuat digambar di Canvas 2D dan mengikuti jam animasi permainan. Cache atlas dibatasi 16 MiB. Ilustrasi 2D tersedia saat atlas belum siap atau WebGL tidak tersedia.
 
-[Perfect Freehand 1.2.3](https://github.com/steveruizok/perfect-freehand) menghasilkan outline halus dengan ujung meruncing untuk tentakel, ekor pari, kaki kepiting, dan tubuh naga. Pilihan mengikuti [dokumentasi getStroke dan taper](https://github.com/steveruizok/perfect-freehand#options): array titik dengan sampel tetap, tekanan sintetis dinonaktifkan, smoothing dan taper yang terkontrol. Modul ESM terpasang **4.532 byte** (sekitar 2 KB jika gzip), berlisensi MIT, tanpa dependensi runtime. Server saat ini menyajikannya tanpa kompresi melalui satu rute vendor yang diizinkan. Aset monster digambar di Canvas 2D setiap gelombang.
+[Perfect Freehand 1.2.3](https://github.com/steveruizok/perfect-freehand) menghasilkan outline halus dengan ujung meruncing untuk tentakel, ekor pari, kaki kepiting, dan tubuh naga. Pilihan mengikuti [dokumentasi getStroke dan taper](https://github.com/steveruizok/perfect-freehand#options): array titik dengan sampel tetap, tekanan sintetis dinonaktifkan, smoothing dan taper yang terkontrol. Modul ESM terpasang **4.532 byte** (sekitar 2 KB jika gzip), berlisensi MIT, tanpa dependensi runtime. Server saat ini menyajikannya tanpa kompresi melalui satu rute vendor yang diizinkan. Perfect Freehand digunakan pada ilustrasi cadangan Canvas 2D.
 
 Server Node menyajikan aset statis, sedangkan aturan dan Canvas berjalan di browser pemain. Generator menyimpan hanya gelombang terakhir, maksimal tiga monster dan tiga jenis sebelumnya; ukuran gambar/tingkat kesulitan dibatasi pada tier 5. Keadaan dan tween tiap monster dibersihkan setelah tangkapan/gelombang/reset. Jumlah proses, array, dan animasi aktif tidak bertambah mengikuti skor. Ini menjaga arsitektur sesuai server 2 core/2 GB; kelancaran grafis tetap bergantung pada perangkat pemain.
 

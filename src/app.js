@@ -923,6 +923,12 @@ function rounded(x, y, w, h, r, color) {
   ctx.roundRect(x, y, w, h, r);
   ctx.fill();
 }
+function drawAnimal(fish, size, pose) {
+  const spooky = bossStyle === "spooky";
+  if (!fishModel?.draw(ctx, fish, size, pose, spooky))
+    drawFishingAnimal(ctx, fish, size, pose, spooky);
+}
+
 function drawFish(fish, x, y, caught = false) {
   let s = fishSize(fish, width, height, game.frenzy);
   if (fish.kind === "puffer")
@@ -1034,8 +1040,7 @@ function drawFish(fish, x, y, caught = false) {
               : 0.2 + (Math.sin(feeding.clock * 17) + 1) * 0.2
         : 0,
   };
-  if (!fishModel?.(ctx, fish, s, pose))
-    drawFishingAnimal(ctx, fish, s, pose, bossStyle === "spooky");
+  drawAnimal(fish, s, pose);
   ctx.restore();
 }
 
@@ -1392,12 +1397,10 @@ function draw(t, dt) {
     );
     ctx.scale(fish.direction, 1);
     ctx.rotate(-0.25 * fish.direction);
-    drawFishingAnimal(
-      ctx,
+    drawAnimal(
       fish,
       fishSize(fish, width, height),
       { ...fishingMotion.pose(fish), friendly: 0 },
-      bossStyle === "spooky",
     );
     ctx.restore();
   }
@@ -1407,12 +1410,10 @@ function draw(t, dt) {
     ctx.translate(width * 0.5, height * (0.42 - (1 - life) * 0.09));
     ctx.globalAlpha = life;
     ctx.scale(0.45, 0.45);
-    drawFishingAnimal(
-      ctx,
+    drawAnimal(
       fishingMotion.boss,
       fishSize(fishingMotion.boss, width, height),
       { ...fishingMotion.pose(fishingMotion.boss), friendly: 1 },
-      bossStyle === "spooky",
     );
     ctx.restore();
   }
@@ -1523,6 +1524,9 @@ function frame(now) {
         })
         .catch(() => {});
       fishModel = loadedFishModel;
+      if (fishModel && game.bossState === "warning")
+        for (const boss of game.bossWave) fishModel.requestAtlas(boss);
+      fishModel?.prepareFrame();
     }
     fishingMotion.update(dt, game.mode === "playing");
     draw(frameTime, dt);
